@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Javier Luevano — Make.com Automation Specialist</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'brand-sky': '#0EA5E9',
+        'brand-green': '#4ADE80',
+        'brand-dark': '#0F172A',
+        'brand-slate': '#64748B',
+        'brand-light': '#FAFAFA',
+      },
+      fontFamily: {
+        sans: ['Manrope', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Manrope', sans-serif; background: #FAFAFA; color: #0F172A; }
+
+  .noise-overlay {
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    background-image: url('https://grainy-gradients.vercel.app/noise.svg');
+    opacity: 0.02; mix-blend-mode: overlay;
+  }
+
+  .grid-pattern {
+    background-image: radial-gradient(circle, #0F172A 0.8px, transparent 0.8px);
+    background-size: 22px 22px;
+    opacity: 0.07;
+  }
+
+  .blob-green {
+    width: 500px; height: 500px;
+    background: #4ADE80; filter: blur(80px); opacity: 0.12;
+    border-radius: 50%; position: absolute;
+  }
+  .blob-sky {
+    width: 450px; height: 450px;
+    background: #0EA5E9; filter: blur(60px); opacity: 0.10;
+    border-radius: 50%; position: absolute;
+  }
+
+  @keyframes blink { 50% { opacity: 0; } }
+  .scramble-cursor::after {
+    content: '|'; animation: blink 0.8s step-end infinite; color: #4ADE80; font-weight: 300;
+  }
+
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .marquee-track { animation: marquee 45s linear infinite; }
+  .marquee-track:hover { animation-play-state: paused; }
+
+  @property --gradient-angle {
+    syntax: "<angle>"; initial-value: 0deg; inherits: false;
+  }
+  @keyframes border-spin { to { --gradient-angle: 360deg; } }
+  .cta-border-spin {
+    background: conic-gradient(from var(--gradient-angle), transparent 0%, #4ADE80 5%, #0EA5E9 15%, #4ADE80 30%, transparent 40%);
+    animation: border-spin 4s linear infinite;
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  .card-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -12px rgba(0,0,0,0.08), 0 8px 16px -8px rgba(0,0,0,0.05);
+  }
+
+  .nav-link { position: relative; }
+  .nav-link::after {
+    content: ''; position: absolute; bottom: -2px; left: 0;
+    width: 0; height: 2px; background: #4ADE80;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .float { animation: float 3s ease-in-out infinite; }
+
+  @keyframes status-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .status-dot { animation: status-pulse 2s ease-in-out infinite; }
+
+  .img-zoom { transition: transform 0.5s ease; }
+  .img-zoom:hover { transform: scale(1.05); }
+
+  .counter { font-variant-numeric: tabular-nums; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 10000;
+    padding: 16px 24px; border-radius: 12px;
+    background: #0F172A; color: #fff; font-size: 14px; font-weight: 600;
+    transform: translateY(100px); opacity: 0;
+    transition: transform 0.4s ease, opacity 0.4s ease;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  .mobile-menu {
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+  }
+  .mobile-menu.open { transform: translateX(0); }
+</style>
+</head>
+<body class="relative overflow-x-hidden">
+
+<div class="noise-overlay"></div>
+
+<!-- ===================== NAVIGATION ===================== -->
+<nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+  <div class="max-w-7xl mx-auto px-6 py-4">
+    <div class="flex items-center justify-between bg-white/80 backdrop-blur-xl rounded-2xl px-6 py-3 border border-slate-200/60 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-green to-brand-sky flex items-center justify-center">
+          <span class="iconify text-white text-sm" data-icon="lucide:zap"></span>
+        </div>
+        <span class="font-extrabold text-brand-dark tracking-tight text-[15px]">Javier<span class="text-brand-sky">.dev</span></span>
+      </a>
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#about" class="nav-link text-[13px] font-semibold text-slate-500 hover:text-brand-dark transition-colors">About</a>
+        <a href="#services" class="nav-link text-[13px] font-semibold text-slate-500 hover:text-brand-dark transition-colors">Services</a>
+        <a href="#projects" class="nav-link text-[13px] font-semibold text-slate-500 hover:text-brand-dark transition-colors">Projects</a>
+        <a href="#process" class="nav-link text-[13px] font-semibold text-slate-500 hover:text-brand-dark transition-colors">Process</a>
+        <a href="#testimonials" class="nav-link text-[13px] font-semibold text-slate-500 hover:text-brand-dark transition-colors">Testimonials</a>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="#contact" class="hidden sm:inline-flex items-center gap-2 bg-brand-dark text-white text-[13px] font-bold px-5 py-2.5 rounded-xl hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/10">
+          Hire Me
+          <span class="iconify text-xs" data-icon="lucide:arrow-right"></span>
+        </a>
+        <button id="menuBtn" class="md:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors">
+          <span class="iconify text-xl text-brand-dark" data-icon="lucide:menu"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div id="mobileMenu" class="mobile-menu fixed top-0 right-0 bottom-0 w-72 z-[60] bg-white shadow-2xl p-8 flex flex-col">
+  <button id="closeMenu" class="self-end p-2 rounded-lg hover:bg-slate-100 transition-colors mb-8">
+    <span class="iconify text-xl" data-icon="lucide:x"></span>
+  </button>
+  <div class="flex flex-col gap-6">
+    <a href="#about" class="text-lg font-bold text-slate-700 hover:text-brand-dark transition-colors mobile-link">About</a>
+    <a href="#services" class="text-lg font-bold text-slate-700 hover:text-brand-dark transition-colors mobile-link">Services</a>
+    <a href="#projects" class="text-lg font-bold text-slate-700 hover:text-brand-dark transition-colors mobile-link">Projects</a>
+    <a href="#process" class="text-lg font-bold text-slate-700 hover:text-brand-dark transition-colors mobile-link">Process</a>
+    <a href="#testimonials" class="text-lg font-bold text-slate-700 hover:text-brand-dark transition-colors mobile-link">Testimonials</a>
+    <a href="#contact" class="mt-4 inline-flex items-center justify-center gap-2 bg-brand-dark text-white text-sm font-bold px-5 py-3 rounded-xl mobile-link">
+      Hire Me
+      <span class="iconify text-xs" data-icon="lucide:arrow-right"></span>
+    </a>
+  </div>
+</div>
+<div id="menuOverlay" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-[55] hidden"></div>
+
+<!-- ===================== HERO ===================== -->
+<section class="relative min-h-screen flex items-center pt-24 pb-16 overflow-hidden">
+  <div class="grid-pattern absolute inset-0 z-0"></div>
+  <div class="blob-green" style="top: -10%; right: -5%;"></div>
+  <div class="blob-sky" style="bottom: 10%; left: -8%;"></div>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-6 w-full">
+    <div class="flex flex-col lg:flex-row items-center gap-16">
+      <!-- Left Content -->
+      <div class="flex-1 max-w-2xl">
+        <div class="reveal inline-flex items-center gap-2.5 bg-white border border-slate-200 rounded-full px-4 py-2 mb-8 shadow-sm">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="status-dot absolute inline-flex h-full w-full rounded-full bg-brand-green opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-green"></span>
+          </span>
+          <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Available on Upwork</span>
+        </div>
+
+        <h1 class="reveal text-5xl md:text-6xl lg:text-[4.5rem] font-extrabold tracking-tight leading-[1.05] text-brand-dark mb-6">
+          I <span class="scramble-word text-brand-sky" data-words='["Automate","Optimize","Scale","Connect","Streamline","Transform"]'>Automate</span><br>
+          your workflows
+        </h1>
+
+        <p class="reveal text-lg md:text-xl text-slate-400 font-medium leading-relaxed mb-10 max-w-lg">
+          Make.com automation specialist building scenarios that save 40+ hours per week. From CRMs to APIs — if it's repetitive, I automate it.
+        </p>
+
+        <div class="reveal flex flex-col sm:flex-row gap-4">
+          <a href="#contact" class="relative group rounded-2xl p-[2px] overflow-hidden">
+            <div class="cta-border-spin absolute inset-0 rounded-2xl"></div>
+            <div class="relative bg-brand-dark text-white rounded-2xl px-8 py-4 font-bold text-sm flex items-center gap-2 group-hover:bg-slate-800 transition-colors">
+              Hire Me on Upwork
+              <span class="iconify group-hover:translate-x-0.5 transition-transform" data-icon="lucide:arrow-right"></span>
+            </div>
+          </a>
+          <a href="#projects" class="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-brand-dark rounded-2xl px-8 py-4 font-bold text-sm hover:border-slate-300 hover:shadow-sm transition-all">
+            View My Work
+            <span class="iconify" data-icon="lucide:chevron-down"></span>
+          </a>
+        </div>
+
+        <div class="reveal flex gap-8 mt-12 pt-8 border-t border-slate-200">
+          <div>
+            <div class="text-2xl font-extrabold text-brand-dark counter" data-target="150">0</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Scenarios Built</div>
+          </div>
+          <div>
+            <div class="text-2xl font-extrabold text-brand-dark counter" data-target="500">0</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Hours Saved</div>
+          </div>
+          <div>
+            <div class="text-2xl font-extrabold text-brand-green counter" data-suffix="%" data-target="98">0</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Uptime Rate</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right - Visual -->
+      <div class="reveal flex-1 relative hidden lg:flex items-center justify-center">
+        <div class="relative">
+          <div class="w-[420px] h-[480px] bg-white rounded-3xl border border-slate-200 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] p-6 overflow-hidden">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-3 h-3 rounded-full bg-red-400"></div>
+              <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+              <div class="w-3 h-3 rounded-full bg-green-400"></div>
+              <span class="text-[11px] text-slate-400 ml-2 font-mono">scenario_001.json</span>
+            </div>
+            <div class="space-y-4">
+              <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center">
+                  <span class="iconify text-white text-sm" data-icon="lucide:webhook"></span>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-emerald-700">Webhook Trigger</div>
+                  <div class="text-[10px] text-emerald-500 font-medium">New form submission</div>
+                </div>
+              </div>
+              <div class="flex justify-center">
+                <div class="w-px h-6 bg-slate-200 relative">
+                  <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-brand-sky"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center">
+                  <span class="iconify text-white text-sm" data-icon="lucide:database"></span>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-blue-700">Airtable — Search</div>
+                  <div class="text-[10px] text-blue-500 font-medium">Lookup contact record</div>
+                </div>
+              </div>
+              <div class="flex justify-center">
+                <div class="w-px h-6 bg-slate-200 relative">
+                  <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-brand-sky"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-purple-50 border border-purple-200 rounded-xl px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-purple-500 flex items-center justify-center">
+                  <span class="iconify text-white text-sm" data-icon="lucide:git-branch"></span>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-purple-700">Router — Path A / B</div>
+                  <div class="text-[10px] text-purple-500 font-medium">Condition: lead score ≥ 50</div>
+                </div>
+              </div>
+              <div class="flex justify-center">
+                <div class="w-px h-6 bg-slate-200 relative">
+                  <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-brand-sky"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">
+                  <span class="iconify text-white text-sm" data-icon="lucide:send"></span>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-orange-700">Gmail — Send Email</div>
+                  <div class="text-[10px] text-orange-500 font-medium">Personalized follow-up</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="absolute -top-4 -right-4 bg-white rounded-xl border border-slate-200 shadow-lg px-4 py-3 float">
+            <div class="flex items-center gap-2">
+              <span class="iconify text-brand-green text-lg" data-icon="lucide:check-circle-2"></span>
+              <span class="text-[11px] font-bold text-brand-dark">Scenario Active</span>
+            </div>
+          </div>
+        
+        <!--
+          <div class="absolute -bottom-4 -left-4 bg-white rounded-xl border border-slate-200 shadow-lg px-4 py-3 float" style="animation-delay: 1s;">
+            <div class="flex items-center gap-2">
+              <span class="iconify text-brand-sky text-lg" data-icon="lucide:clock"></span>
+              <div>
+                <div class="text-[11px] font-bold text-brand-dark">0.8s avg</div>
+                <div class="text-[10px] text-slate-400 font-medium">Execution time</div>
+              </div>
+            </div>
+          </div>
+          -->
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MARQUEE ===================== -->
+<section class="relative py-12 border-y border-slate-200/60 bg-white/50 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-6 mb-4">
+    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 text-center">Tools & Integrations I Work With</p>
+  </div>
+  <div class="flex overflow-hidden">
+    <div class="marquee-track flex items-center gap-12 whitespace-nowrap">
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:table-2"></span>Airtable</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:sheet"></span>Google Sheets</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:mail"></span>Gmail</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:message-square"></span>Slack</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:shopping-cart"></span>Shopify</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:database"></span>Notion</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:credit-card"></span>Stripe</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:code-2"></span>REST API</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:send"></span>Mailchimp</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:file-text"></span>DocuSign</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:users"></span>HubSpot</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:calendar"></span>Calendly</span>
+      <!-- Repeat -->
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:table-2"></span>Airtable</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:sheet"></span>Google Sheets</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:mail"></span>Gmail</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:message-square"></span>Slack</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:shopping-cart"></span>Shopify</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:database"></span>Notion</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:credit-card"></span>Stripe</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:code-2"></span>REST API</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:send"></span>Mailchimp</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:file-text"></span>DocuSign</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:users"></span>HubSpot</span>
+      <span class="flex items-center gap-2 text-slate-400 text-sm font-semibold"><span class="iconify text-lg" data-icon="lucide:calendar"></span>Calendly</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section id="about" class="relative py-24 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="reveal flex flex-col lg:flex-row items-center gap-16">
+      <div class="flex-shrink-0">
+        <div class="relative">
+          <div class="w-72 h-72 rounded-3xl overflow-hidden border-2 border-slate-200 shadow-xl">
+            <img src="https://picsum.photos/seed/javier-luevano-pro/400/400.jpg" alt="Javier Luevano" class="w-full h-full object-cover img-zoom">
+          </div>
+          <div class="absolute -bottom-4 -right-4 w-72 h-72 rounded-3xl border-2 border-dashed border-slate-200 -z-10"></div>
+        </div>
+      </div>
+      <div class="flex-1">
+        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-sky mb-4">About Me</p>
+        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-brand-dark mb-6">
+          Turning chaos into<br>automated workflows
+        </h2>
+        <p class="text-base text-slate-500 font-medium leading-relaxed mb-6">
+          I'm Javier — a Make.com automation specialist with 4+ years of experience building complex, error-proof scenarios for startups and SMBs. I've helped over 60 clients eliminate manual processes, reduce human error, and reclaim hundreds of hours.
+        </p>
+        <p class="text-base text-slate-500 font-medium leading-relaxed mb-8">
+          My approach is simple: audit your process, design the flow, build it in Make, test relentlessly, and deliver with documentation. No black boxes — you'll understand every module.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <span class="px-3 py-1.5 text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-lg">Make.com</span>
+          <span class="px-3 py-1.5 text-[11px] font-bold bg-blue-50 text-blue-600 border border-blue-200 rounded-lg">API Integration</span>
+          <span class="px-3 py-1.5 text-[11px] font-bold bg-purple-50 text-purple-600 border border-purple-200 rounded-lg">Data Mapping</span>
+          <span class="px-3 py-1.5 text-[11px] font-bold bg-orange-50 text-orange-600 border border-orange-200 rounded-lg">Error Handling</span>
+          <span class="px-3 py-1.5 text-[11px] font-bold bg-sky-50 text-sky-600 border border-sky-200 rounded-lg">Webhooks</span>
+          <span class="px-3 py-1.5 text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 rounded-lg">Custom Parsing</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SERVICES ===================== -->
+<section id="services" class="relative py-24 bg-white">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="reveal text-center mb-16">
+      <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-sky mb-4">Services</p>
+      <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-brand-dark">
+        What I can automate for you
+      </h2>
+    </div>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="reveal card-lift bg-brand-light rounded-2xl border border-slate-200/60 p-8 group">
+        <div class="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center mb-6 group-hover:bg-emerald-500 transition-colors">
+          <span class="iconify text-emerald-600 text-xl group-hover:text-white transition-colors" data-icon="lucide:workflow"></span>
+        </div>
+        <h3 class="text-lg font-bold text-brand-dark mb-3">Custom Scenarios</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">End-to-end Make.com scenario design — from trigger to final action, with routers, iterators, and error handlers built in.</p>
+      </div>
+      <div class="reveal card-lift bg-brand-light rounded-2xl border border-slate-200/60 p-8 group">
+        <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mb-6 group-hover:bg-blue-500 transition-colors">
+          <span class="iconify text-blue-600 text-xl group-hover:text-white transition-colors" data-icon="lucide:plug-zap"></span>
+        </div>
+        <h3 class="text-lg font-bold text-brand-dark mb-3">API Integrations</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">Connect any tool with an API. HTTP modules, OAuth2, custom parsing — I handle the hard parts so you don't have to.</p>
+      </div>
+      <div class="reveal card-lift bg-brand-light rounded-2xl border border-slate-200/60 p-8 group">
+        <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center mb-6 group-hover:bg-purple-500 transition-colors">
+          <span class="iconify text-purple-600 text-xl group-hover:text-white transition-colors" data-icon="lucide:database"></span>
+        </div>
+        <h3 class="text-lg font-bold text-brand-dark mb-3">Data Migration</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">Move data between CRMs, spreadsheets, and databases. Clean, map, transform — zero data loss guaranteed.</p>
+      </div>
+      <div class="reveal card-lift bg-brand-light rounded-2xl border border-slate-200/60 p-8 group">
+        <div class="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center mb-6 group-hover:bg-orange-500 transition-colors">
+          <span class="iconify text-orange-600 text-xl group-hover:text-white transition-colors" data-icon="lucide:mail-check"></span>
+        </div>
+        <h3 class="text-lg font-bold text-brand-dark mb-3">Email Automation</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">Automated sequences, personalized at scale. Triggered emails based on user behavior, lead score, or CRM stage changes.</p>
+      </div>
+      <div class="reveal card-lift bg-brand-light rounded-2xl border border-slate-200/60 p-8 group">
+        <div class="w-12 h-12 rounded-xl bg-sky-100 flex items-center justify-center mb-6 group-hover:bg-sky-500 transition-colors">
+          <span class="iconify text-sky-600 text-xl group-hover:text-white transition-colors" data-icon="lucide:shield-check"></span>
+        </div>
+        <h3 class="text-lg font-bold text-brand-dark mb-3">Scenario Audits</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">Existing Make setup underperforming? I audit for bottlenecks, error gaps, and optimization — then fix what's broken.</p>
+      </div>
+      <div class="reveal card-lift bg-brand-light rounded-2xl border border-slate-200/60 p-8 group">
+        <div class="w-12 h-12 rounded-xl bg-rose-100 flex items-center justify-center mb-6 group-hover:bg-rose-500 transition-colors">
+          <span class="iconify text-rose-600 text-xl group-hover:text-white transition-colors" data-icon="lucide:graduation-cap"></span>
+        </div>
+        <h3 class="text-lg font-bold text-brand-dark mb-3">Training & Docs</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">Full documentation, Loom walkthroughs, and hands-on training so your team can maintain and modify scenarios independently.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PROJECTS ===================== -->
+<section id="projects" class="relative py-24">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="reveal text-center mb-16">
+      <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-sky mb-4">Selected Work</p>
+      <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-brand-dark">
+        Automation case studies
+      </h2>
+    </div>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="reveal card-lift group relative rounded-2xl border border-slate-200/60 overflow-hidden bg-white">
+        <div class="overflow-hidden">
+          <img src="https://picsum.photos/seed/auto1/600/400.jpg" alt="E-Commerce Automation" class="w-full h-52 object-cover img-zoom">
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-600 rounded">Shopify</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-600 rounded">Airtable</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-dark mb-2">E-Commerce Order Sync</h3>
+          <p class="text-sm text-slate-500 font-medium leading-relaxed mb-4">Automated Shopify → Airtable → Slack pipeline. Real-time order tracking, inventory alerts, and fulfillment status updates.</p>
+          <div class="flex items-center gap-4 text-[11px] font-bold text-slate-400">
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:clock"></span>18 modules</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:zap"></span>1.2s avg</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:check-circle-2"></span>99.7% uptime</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal card-lift group relative rounded-2xl border border-slate-200/60 overflow-hidden bg-white">
+        <div class="overflow-hidden">
+          <img src="https://picsum.photos/seed/flow2/600/400.jpg" alt="Lead Qualification" class="w-full h-52 object-cover img-zoom">
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-purple-600 rounded">HubSpot</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-orange-50 text-orange-600 rounded">Gmail</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-dark mb-2">AI Lead Qualification</h3>
+          <p class="text-sm text-slate-500 font-medium leading-relaxed mb-4">Router-based lead scoring with personalized email sequences. Leads auto-qualified and routed to the right sales rep.</p>
+          <div class="flex items-center gap-4 text-[11px] font-bold text-slate-400">
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:clock"></span>24 modules</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:zap"></span>0.9s avg</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:trending-up"></span>3x conversion</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal card-lift group relative rounded-2xl border border-slate-200/60 overflow-hidden bg-white">
+        <div class="overflow-hidden">
+          <img src="https://picsum.photos/seed/integ3/600/400.jpg" alt="Client Onboarding" class="w-full h-52 object-cover img-zoom">
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-sky-50 text-sky-600 rounded">Notion</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-600 rounded">DocuSign</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-dark mb-2">Client Onboarding Flow</h3>
+          <p class="text-sm text-slate-500 font-medium leading-relaxed mb-4">Fully automated onboarding: contract signing → Notion workspace → Slack channel → welcome email. Zero manual steps.</p>
+          <div class="flex items-center gap-4 text-[11px] font-bold text-slate-400">
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:clock"></span>32 modules</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:zap"></span>2.1s avg</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:timer"></span>5hrs saved/week</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal card-lift group relative rounded-2xl border border-slate-200/60 overflow-hidden bg-white">
+        <div class="overflow-hidden">
+          <img src="https://picsum.photos/seed/api4/600/400.jpg" alt="Multi-API Dashboard" class="w-full h-52 object-cover img-zoom">
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-600 rounded">REST API</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-50 text-teal-600 rounded">Google Sheets</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-dark mb-2">Multi-API Aggregator</h3>
+          <p class="text-sm text-slate-500 font-medium leading-relaxed mb-4">Aggregated data from 6 different APIs into a single Google Sheets dashboard. Custom JSON parsing and scheduling.</p>
+          <div class="flex items-center gap-4 text-[11px] font-bold text-slate-400">
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:clock"></span>42 modules</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:zap"></span>3.4s avg</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:database"></span>6 APIs</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal card-lift group relative rounded-2xl border border-slate-200/60 overflow-hidden bg-white">
+        <div class="overflow-hidden">
+          <img src="https://picsum.photos/seed/data5/600/400.jpg" alt="Invoice Processing" class="w-full h-52 object-cover img-zoom">
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-600 rounded">Stripe</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-green-50 text-green-600 rounded">QuickBooks</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-dark mb-2">Invoice & Payment Sync</h3>
+          <p class="text-sm text-slate-500 font-medium leading-relaxed mb-4">Bi-directional Stripe ↔ QuickBooks sync with tax calculation, failure retry logic, and real-time Slack notifications.</p>
+          <div class="flex items-center gap-4 text-[11px] font-bold text-slate-400">
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:clock"></span>28 modules</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:zap"></span>1.8s avg</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:check-circle-2"></span>Zero discrepancies</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal card-lift group relative rounded-2xl border border-slate-200/60 overflow-hidden bg-white">
+        <div class="overflow-hidden">
+          <img src="https://picsum.photos/seed/sync6/600/400.jpg" alt="Social Media Scheduler" class="w-full h-52 object-cover img-zoom">
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-pink-50 text-pink-600 rounded">Buffer</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-cyan-50 text-cyan-600 rounded">Notion</span>
+          </div>
+          <h3 class="text-lg font-bold text-brand-dark mb-2">Content Publishing Engine</h3>
+          <p class="text-sm text-slate-500 font-medium leading-relaxed mb-4">Notion content calendar → AI rewriting → multi-platform scheduling. Automated content pipeline across 4 social channels.</p>
+          <div class="flex items-center gap-4 text-[11px] font-bold text-slate-400">
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:clock"></span>20 modules</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:zap"></span>4.2s avg</span>
+            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:calendar"></span>50+ posts/mo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PROCESS ===================== -->
+<section id="process" class="relative py-24 bg-white overflow-hidden">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="reveal text-center mb-16">
+      <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-sky mb-4">My Process</p>
+      <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-brand-dark">
+        From idea to automated
+      </h2>
+    </div>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div class="reveal relative">
+        <div class="text-7xl font-extrabold text-slate-100 mb-4 select-none">01</div>
+        <div class="w-10 h-10 rounded-xl bg-brand-sky/10 flex items-center justify-center mb-4">
+          <span class="iconify text-brand-sky text-lg" data-icon="lucide:search"></span>
+        </div>
+        <h3 class="text-base font-bold text-brand-dark mb-2">Discovery Audit</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">I map your current workflows, identify bottlenecks, and pinpoint the highest-impact automation opportunities.</p>
+        <div class="hidden lg:block absolute top-8 right-0 translate-x-1/2 w-8 h-px bg-slate-200"></div>
+      </div>
+
+      <div class="reveal relative">
+        <div class="text-7xl font-extrabold text-slate-100 mb-4 select-none">02</div>
+        <div class="w-10 h-10 rounded-xl bg-brand-green/10 flex items-center justify-center mb-4">
+          <span class="iconify text-brand-green text-lg" data-icon="lucide:pen-tool"></span>
+        </div>
+        <h3 class="text-base font-bold text-brand-dark mb-2">Scenario Design</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">Visual flow diagram showing every module, router, and fallback. You approve the blueprint before any building starts.</p>
+        <div class="hidden lg:block absolute top-8 right-0 translate-x-1/2 w-8 h-px bg-slate-200"></div>
+      </div>
+
+      <div class="reveal relative">
+        <div class="text-7xl font-extrabold text-slate-100 mb-4 select-none">03</div>
+        <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center mb-4">
+          <span class="iconify text-purple-500 text-lg" data-icon="lucide:hammer"></span>
+        </div>
+        <h3 class="text-base font-bold text-brand-dark mb-2">Build & Test</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">I build in Make with error handling, edge-case coverage, and staging tests. Every scenario is battle-tested before launch.</p>
+        <div class="hidden lg:block absolute top-8 right-0 translate-x-1/2 w-8 h-px bg-slate-200"></div>
+      </div>
+
+      <div class="reveal">
+        <div class="text-7xl font-extrabold text-slate-100 mb-4 select-none">04</div>
+        <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center mb-4">
+          <span class="iconify text-orange-500 text-lg" data-icon="lucide:rocket"></span>
+        </div>
+        <h3 class="text-base font-bold text-brand-dark mb-2">Launch & Document</h3>
+        <p class="text-sm text-slate-500 font-medium leading-relaxed">Go live with full documentation, Loom walkthroughs, and 14-day post-launch support. Your team stays in control.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TESTIMONIALS ===================== -->
+<section id="testimonials" class="relative py-24 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="reveal text-center mb-16">
+      <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-sky mb-4">Testimonials</p>
+      <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-brand-dark">
+        What clients are saying
+      </h2>
+    </div>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="reveal card-lift bg-white rounded-2xl border border-slate-200/60 p-8">
+        <div class="flex gap-1 mb-4">
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+        </div>
+        <p class="text-sm text-slate-600 font-medium leading-relaxed mb-6">"Javier automated our entire onboarding pipeline in Make. What used to take our team 5 hours daily now runs on autopilot. Absolute game-changer."</p>
+        <div class="flex items-center gap-3">
+          <img src="https://picsum.photos/seed/client-sarah/80/80.jpg" alt="Sarah K." class="w-10 h-10 rounded-full object-cover">
+          <div>
+            <div class="text-sm font-bold text-brand-dark">Sarah K.</div>
+            <div class="text-[11px] text-slate-400 font-semibold">COO, Streamline SaaS</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal card-lift bg-white rounded-2xl border border-slate-200/60 p-8">
+        <div class="flex gap-1 mb-4">
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+        </div>
+        <p class="text-sm text-slate-600 font-medium leading-relaxed mb-6">"We had a nightmare scenario with 30+ modules nobody could understand. Javier audited it, rebuilt it clean, and now it runs flawlessly. Best investment this year."</p>
+        <div class="flex items-center gap-3">
+          <img src="https://picsum.photos/seed/client-marcus/80/80.jpg" alt="Marcus T." class="w-10 h-10 rounded-full object-cover">
+          <div>
+            <div class="text-sm font-bold text-brand-dark">Marcus T.</div>
+            <div class="text-[11px] text-slate-400 font-semibold">Founder, LeadForge</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal card-lift bg-white rounded-2xl border border-slate-200/60 p-8">
+        <div class="flex gap-1 mb-4">
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+          <span class="iconify text-amber-400 text-lg" data-icon="lucide:star"></span>
+        </div>
+        <p class="text-sm text-slate-600 font-medium leading-relaxed mb-6">"The documentation Javier provided was incredible. My non-technical team can now modify scenarios on their own. That independence is priceless."</p>
+        <div class="flex items-center gap-3">
+          <img src="https://picsum.photos/seed/client-elena/80/80.jpg" alt="Elena R." class="w-10 h-10 rounded-full object-cover">
+          <div>
+            <div class="text-sm font-bold text-brand-dark">Elena R.</div>
+            <div class="text-[11px] text-slate-400 font-semibold">VP Operations, ClearPath</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STATS ===================== -->
+<section class="relative py-20 bg-brand-dark overflow-hidden">
+  <div class="absolute inset-0" style="background-image: radial-gradient(circle, rgba(255,255,255,0.08) 0.8px, transparent 0.8px); background-size: 22px 22px;"></div>
+  <div class="relative z-10 max-w-7xl mx-auto px-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-8">
+      <div class="reveal text-center">
+        <div class="text-4xl md:text-5xl font-extrabold text-white mb-2 counter-dark" data-target="150">0</div>
+        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.15em]">Scenarios Built</div>
+      </div>
+      <div class="reveal text-center">
+        <div class="text-4xl md:text-5xl font-extrabold text-white mb-2 counter-dark" data-target="500">0</div>
+        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.15em]">Hours Saved</div>
+      </div>
+      <div class="reveal text-center">
+        <div class="text-4xl md:text-5xl font-extrabold text-brand-green mb-2 counter-dark" data-target="98" data-suffix="%">0</div>
+        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.15em]">Uptime Rate</div>
+      </div>
+      <div class="reveal text-center">
+        <div class="text-4xl md:text-5xl font-extrabold text-white mb-2 counter-dark" data-target="60">0</div>
+        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.15em]">Happy Clients</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CTA / CONTACT ===================== -->
+<section id="contact" class="relative py-32 overflow-hidden">
+  <div class="blob-green" style="top: -20%; left: 30%;"></div>
+  <div class="blob-sky" style="bottom: -10%; right: 20%;"></div>
+
+  <div class="relative z-10 max-w-3xl mx-auto px-6 text-center">
+    <div class="reveal">
+      <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-sky mb-4">Hire Me</p>
+      <h2 class="text-4xl md:text-5xl font-extrabold tracking-tight text-brand-dark mb-6">
+        Ready to eliminate<br>the manual work?
+      </h2>
+      <p class="text-lg text-slate-400 font-medium leading-relaxed mb-12 max-w-xl mx-auto">
+        I'm available for freelance projects on Upwork. Check out my profile, see my track record, and let's get your automation running.
+      </p>
+
+      <!-- Upwork CTA -->
+      <a href="https://www.upwork.com/freelancers/javierluevano" target="_blank" rel="noopener noreferrer" class="relative group inline-flex rounded-2xl p-[2px] overflow-hidden">
+        <div class="cta-border-spin absolute inset-0 rounded-2xl"></div>
+        <div class="relative bg-brand-dark text-white rounded-2xl px-10 py-5 font-bold text-base flex items-center gap-3 group-hover:bg-slate-800 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M18.561 13.158c-1.102 0-2.135-.467-3.074-1.227l.228-1.076.008-.042c.207-1.143.849-3.06 2.839-3.06 1.492 0 2.703 1.212 2.703 2.703-.001 1.489-1.212 2.702-2.704 2.702zm0-8.14c-2.539 0-4.51 1.649-5.31 4.366-1.22-1.834-2.148-4.036-2.687-5.892H7.828v7.112c-.002 1.406-1.141 2.546-2.547 2.548-1.405-.002-2.543-1.143-2.545-2.548V3.492H0v7.112c0 2.914 2.37 5.303 5.281 5.303 2.913 0 5.283-2.389 5.283-5.303v-1.19c.529 1.107 1.182 2.229 1.974 3.221l-1.673 7.873h2.797l1.213-5.71c1.063.679 2.285 1.109 3.686 1.109 3 0 5.439-2.452 5.439-5.45 0-3-2.439-5.439-5.439-5.439z"/></svg>
+          View My Upwork Profile
+          <span class="iconify group-hover:translate-x-0.5 transition-transform" data-icon="lucide:arrow-right"></span>
+        </div>
+      </a>
+
+      <p class="text-[11px] text-slate-400 mt-8 font-semibold">Top Rated Plus · 100% Job Success Score</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="border-t border-slate-200/60 py-12 bg-white">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-green to-brand-sky flex items-center justify-center">
+          <span class="iconify text-white text-xs" data-icon="lucide:zap"></span>
+        </div>
+        <span class="font-extrabold text-brand-dark tracking-tight text-sm">Javier<span class="text-brand-sky">.dev</span></span>
+      </div>
+
+      <div class="flex items-center gap-6">
+        <a href="#about" class="text-[11px] font-bold text-slate-400 hover:text-brand-dark transition-colors">About</a>
+        <a href="#services" class="text-[11px] font-bold text-slate-400 hover:text-brand-dark transition-colors">Services</a>
+        <a href="#projects" class="text-[11px] font-bold text-slate-400 hover:text-brand-dark transition-colors">Projects</a>
+        <a href="#contact" class="text-[11px] font-bold text-slate-400 hover:text-brand-dark transition-colors">Hire Me</a>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <a href="https://www.upwork.com/freelancers/javierluevano" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg hover:bg-slate-100 transition-colors" aria-label="Upwork">
+          <svg class="w-4 h-4 text-slate-400 hover:text-brand-dark transition-colors" viewBox="0 0 24 24" fill="currentColor"><path d="M18.561 13.158c-1.102 0-2.135-.467-3.074-1.227l.228-1.076.008-.042c.207-1.143.849-3.06 2.839-3.06 1.492 0 2.703 1.212 2.703 2.703-.001 1.489-1.212 2.702-2.704 2.702zm0-8.14c-2.539 0-4.51 1.649-5.31 4.366-1.22-1.834-2.148-4.036-2.687-5.892H7.828v7.112c-.002 1.406-1.141 2.546-2.547 2.548-1.405-.002-2.543-1.143-2.545-2.548V3.492H0v7.112c0 2.914 2.37 5.303 5.281 5.303 2.913 0 5.283-2.389 5.283-5.303v-1.19c.529 1.107 1.182 2.229 1.974 3.221l-1.673 7.873h2.797l1.213-5.71c1.063.679 2.285 1.109 3.686 1.109 3 0 5.439-2.452 5.439-5.45 0-3-2.439-5.439-5.439-5.439z"/></svg>
+        </a>
+        <a href="#" class="p-2 rounded-lg hover:bg-slate-100 transition-colors" aria-label="LinkedIn">
+          <span class="iconify text-slate-400 hover:text-brand-dark transition-colors" data-icon="lucide:linkedin"></span>
+        </a>
+        <a href="#" class="p-2 rounded-lg hover:bg-slate-100 transition-colors" aria-label="Twitter">
+          <span class="iconify text-slate-400 hover:text-brand-dark transition-colors" data-icon="lucide:twitter"></span>
+        </a>
+        <a href="#" class="p-2 rounded-lg hover:bg-slate-100 transition-colors" aria-label="GitHub">
+          <span class="iconify text-slate-400 hover:text-brand-dark transition-colors" data-icon="lucide:github"></span>
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+      <p class="text-[11px] text-slate-300 font-semibold">© 2024 Javier Luevano. Automated with ❤️ and Make.com</p>
+    </div>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div id="toast" class="toast">
+  <div class="flex items-center gap-2">
+    <span class="iconify text-brand-green" data-icon="lucide:check-circle-2"></span>
+    <span id="toastMsg">Message sent!</span>
+  </div>
+</div>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script>
+// === SCRAMBLE TEXT ===
+class TextScramble {
+  constructor(el) {
+    this.el = el;
+    this.chars = '!@#$%^&*()_+-=[]{}|;<>?/~';
+    this.update = this.update.bind(this);
+  }
+  setText(newText) {
+    const oldText = this.el.innerText;
+    const length = Math.max(oldText.length, newText.length);
+    const promise = new Promise((resolve) => this.resolve = resolve);
+    this.queue = [];
+    for (let i = 0; i < length; i++) {
+      const from = oldText[i] || '';
+      const to = newText[i] || '';
+      const start = Math.floor(Math.random() * 20);
+      const end = start + Math.floor(Math.random() * 20);
+      this.queue.push({ from, to, start, end });
+    }
+    cancelAnimationFrame(this.frameRequest);
+    this.frame = 0;
+    this.update();
+    return promise;
+  }
+  update() {
+    let output = '';
+    let complete = 0;
+    for (let i = 0, n = this.queue.length; i < n; i++) {
+      let { from, to, start, end, char } = this.queue[i];
+      if (this.frame >= end) {
+        complete++;
+        output += to;
+      } else if (this.frame >= start) {
+        if (!char || Math.random() < 0.28) {
+          char = this.chars[Math.floor(Math.random() * this.chars.length)];
+          this.queue[i].char = char;
+        }
+        output += `<span class="text-brand-sky/40">${char}</span>`;
+      } else {
+        output += from;
+      }
+    }
+    this.el.innerHTML = output;
+    if (complete === this.queue.length) {
+      this.resolve();
+    } else {
+      this.frameRequest = requestAnimationFrame(this.update);
+      this.frame++;
+    }
+  }
+}
+
+const scrambleEl = document.querySelector('.scramble-word');
+if (scrambleEl) {
+  const words = JSON.parse(scrambleEl.dataset.words);
+  const scrambler = new TextScramble(scrambleEl);
+  let wordIndex = 0;
+  const nextWord = () => {
+    scrambler.setText(words[wordIndex]).then(() => {
+      setTimeout(nextWord, 2500);
+    });
+    wordIndex = (wordIndex + 1) % words.length;
+  };
+  setTimeout(nextWord, 2000);
+}
+
+// === SCROLL REVEAL ===
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => {
+        entry.target.classList.add('visible');
+      }, i * 100);
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -80px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// === COUNTER ANIMATION ===
+function animateCounter(el, suffix = '') {
+  const target = parseInt(el.dataset.target);
+  const duration = 2000;
+  const start = performance.now();
+  function update(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.floor(eased * target) + suffix;
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+const counterObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const suffix = entry.target.dataset.suffix || '+';
+      animateCounter(entry.target, suffix);
+      counterObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.counter').forEach(el => counterObserver.observe(el));
+
+const counterDarkObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const suffix = entry.target.dataset.suffix || '+';
+      animateCounter(entry.target, suffix);
+      counterDarkObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.counter-dark').forEach(el => counterDarkObserver.observe(el));
+
+// === MOBILE MENU ===
+const menuBtn = document.getElementById('menuBtn');
+const closeMenuBtn = document.getElementById('closeMenu');
+const mobileMenu = document.getElementById('mobileMenu');
+const menuOverlay = document.getElementById('menuOverlay');
+
+function openMenu() {
+  mobileMenu.classList.add('open');
+  menuOverlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeMenu() {
+  mobileMenu.classList.remove('open');
+  menuOverlay.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+menuBtn.addEventListener('click', openMenu);
+closeMenuBtn.addEventListener('click', closeMenu);
+menuOverlay.addEventListener('click', closeMenu);
+document.querySelectorAll('.mobile-link').forEach(link => {
+  link.addEventListener('click', closeMenu);
+});
+
+// === NAVBAR SCROLL ===
+let lastScroll = 0;
+window.addEventListener('scroll', () => {
+  const navbar = document.getElementById('navbar');
+  const currentScroll = window.pageYOffset;
+  if (currentScroll > 100) {
+    navbar.style.transform = currentScroll > lastScroll ? 'translateY(-100%)' : 'translateY(0)';
+  } else {
+    navbar.style.transform = 'translateY(0)';
+  }
+  lastScroll = currentScroll;
+});
+
+// === SMOOTH SCROLL ===
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function(e) {
+    e.preventDefault();
+    const target = document.querySelector(this.getAttribute('href'));
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
+
+</body>
+</html>
